@@ -1070,17 +1070,21 @@
       const complaint=rowByLabel(rows,"Interaction Complaint") || [];
       const offered=rowByLabel(rows,"Offered") || rowByLabel(rows,"Call Offered") || [];
       const abandoned=rowByLabel(rows,"Abandoned") || rowByLabel(rows,"Abandoned Call") || [];
-      const parsed=[];
+      const parsedByDate=new Map();
       for(let col=1;col<dates.length;col++) {
         const date=normalizeDate(dates[col]);
         if(!date) continue;
-        const values=[hvc[col],normal[col],sl[col],info[col],complaint[col]];
-        if(!values.some(v=>Number(v)>0)) continue;
         const h=Number(hvc[col]||0), n=Number(normal[col]||0);
+        // HVC Istimewa baru dimonitor sejak traffic Istimewa tersedia.
+        // Kolom yang hanya berisi Non HVC (mis. 17/22 Juli) tidak masuk grafik.
+        if(!(h>0)) continue;
         const service=Number(sl[col]||0);
         const inf=Number(info[col]||0), comp=Number(complaint[col]||0);
-        parsed.push({
-          key:dateKey(date),
+        const key=dateKey(date);
+        // Satu tanggal hanya boleh menghasilkan satu titik/batang.
+        // Jika workbook berisi tanggal duplikat, kolom paling kanan dianggap terbaru.
+        parsedByDate.set(key,{
+          key,
           label:formatDate(date,"short"),
           full:formatDate(date),
           hvc:h,
@@ -1093,7 +1097,7 @@
           abandoned:Number(abandoned[col]||0)
         });
       }
-      return parsed;
+      return [...parsedByDate.values()];
     }
 
     function parseHourly(rows) {
